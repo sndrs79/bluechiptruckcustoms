@@ -1,0 +1,107 @@
+/* Parts and shops I like — supplier credit block for index.html.
+   Reuses brand tokens from styles.css. Plain CSS, no scripts. */
+
+.credits {
+  padding: 56px 0 8px;
+  scroll-margin-top: 76px;
+}
+
+.credits-inner {
+  padding-top: 48px;
+  border-top: 1px solid var(--line);
+}
+
+.credits-head {
+  max-width: 40em;
+  margin-bottom: 8px;
+}
+
+.credits h2 {
+  font-size: clamp(30px, 4vw, 48px);
+  line-height: 1;
+  margin: 0 0 14px;
+}
+
+.credits-head p { margin: 0 0 14px; }
+
+.credit {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  gap: 20px 28px;
+  align-items: center;
+  padding: 28px 0 8px;
+}
+
+.credit + .credit {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 28px;
+}
+
+.credit figure {
+  margin: 0;
+  max-width: 420px;
+}
+
+.credit img {
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #161616;
+  display: block;
+}
+
+.credit-copy h3 {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  margin: 0 0 8px;
+}
+
+.credit-copy p {
+  margin: 0 0 14px;
+  max-width: 32em;
+}
+
+.credit-link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 0;
+}
+
+.credit-link:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 4px;
+}
+
+@media (max-width: 640px) {
+  .credits { padding-top: 48px; }
+  .credit {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .credit figure,
+  .credit img { max-width: 100%; }
+}
+
+.credit-note {
+  margin: 0 0 8px;
+  max-width: 32em;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.credit-mention {
+  margin: 0 0 14px;
+  max-width: 32em;
+  color: var(--muted);
+  font-size: 13px;
+  font-style: italic;
+  line-height: 1.45;
+}
+
