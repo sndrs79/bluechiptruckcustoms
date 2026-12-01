@@ -1,0 +1,151 @@
+/* Coloring page styles. Site chrome comes from styles.css and social.css. */
+
+.coloring-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 320px));
+  gap: 28px;
+  margin: 48px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coloring-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #161616;
+}
+
+.coloring-card h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 620;
+  letter-spacing: -0.03em;
+}
+
+.coloring-card .card-meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.coloring-card .preview {
+  display: block;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.coloring-card .preview img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.coloring-card .btn {
+  align-self: flex-start;
+}
+
+.page-copy a,
+.back-link {
+  text-underline-offset: 3px;
+}
+
+.page-copy a:hover,
+.back-link:hover {
+  color: var(--orange);
+}
+
+.back-link {
+  color: var(--muted);
+}
+
+.download-preview {
+  display: block;
+  margin-top: 28px;
+  max-width: 360px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+
+.download-preview img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.download-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  align-items: center;
+  margin-top: 28px;
+}
+
+.btn:focus-visible,
+.preview:focus-visible,
+.download-preview:focus-visible,
+.page-copy a:focus-visible,
+.back-link:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 3px;
+}
+
+@media print {
+  .skip,
+  .site-header,
+  .site-footer,
+  .download-actions,
+  .coloring-card .btn,
+  .back-link {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+  }
+
+  .page {
+    padding: 0;
+  }
+
+  .page h1,
+  .page-copy p,
+  .coloring-card h2,
+  .coloring-card .card-meta {
+    color: #000;
+  }
+
+  .coloring-grid {
+    margin-top: 24px;
+  }
+
+  .coloring-card {
+    border: none;
+    background: transparent;
+    padding: 0;
+  }
+
+  .preview,
+  .download-preview {
+    max-width: 100%;
+    border: none;
+  }
+}
+
+@page {
+  size: letter;
+  margin: 0.5in;
+}
+
+/* 2027 calendar cross-link on coloring pages. Appended 2026-11-30. */
+.page-copy a[href="/#calendar"]:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 3px;
+}
