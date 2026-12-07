@@ -1,0 +1,91 @@
+/* Link-in-bio landing page. Uses the site tokens from styles.css. Mobile-first. */
+
+.links-hero {
+  margin: 28px 0 0;
+}
+
+.links-hero img {
+  width: 100%;
+  height: auto;
+  background: #161616;
+}
+
+.links-hero figcaption {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.links-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 40em;
+  margin-top: 32px;
+}
+
+.link-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--orange);
+  color: #140800;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.link-btn:hover {
+  background: #ff8140;
+}
+
+.link-btn-title {
+  display: block;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.link-btn-meta {
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 620;
+  color: #140800;
+}
+
+.link-btn-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 520;
+  color: #3a1a08;
+}
+
+.link-btn-home {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.link-btn-home:hover {
+  background: rgba(255, 106, 26, 0.08);
+  border-color: var(--orange);
+  color: var(--ink);
+}
+
+@media (min-width: 900px) {
+  .links-actions {
+    margin-top: 36px;
+    gap: 14px;
+  }
+}
