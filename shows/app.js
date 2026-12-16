@@ -12,6 +12,13 @@ import {
   sourceLinkHtml,
   unverifiedNoticeHtml
 } from "./js/badge.js";
+import {
+  PRIVACY_NOTE,
+  GEO_MESSAGES,
+  createLocationSession,
+  nearestShows,
+  distanceLabel
+} from "./js/nearme.js";
 
 // The Unverified badge styles live in their own file so a site restyle of styles.css
 // cannot drop them. If the file is missing the badge still shows as a plain tag.
@@ -20,6 +27,14 @@ if (!document.querySelector('link[data-unverified-css]')) {
   link.rel = "stylesheet";
   link.href = "/shows/unverified.css?v=1.2.3";
   link.setAttribute("data-unverified-css", "");
+  document.head.append(link);
+}
+// v1.2.4: styles for the "Search from my location" button.
+if (!document.querySelector('link[data-nearme-css]')) {
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = "/shows/nearme.css?v=1.2.5";
+  link.setAttribute("data-nearme-css", "");
   document.head.append(link);
 }
 
@@ -32,6 +47,131 @@ const form = document.getElementById("filters");
 
 let catalog = { shows: [], disclaimer: "" };
 let today = chicagoYmd();
+
+// ---- v1.2.4 Search from my location -------------------------------------
+// The position is kept only in this variable for the current page view. It is
+// never written to storage, cookies, the URL, or sent anywhere.
+const MY_LOCATION = "__my_location__";
+let myPoint = null;
+let locating = false;
+// v1.2.5: generation-checked requests. Stop, a city choice or a newer request makes
+// any older success or error callback stale, and stale results are discarded.
+const geoSession = createLocationSession();
+const nearMe = buildNearMeControls();
+
+function buildNearMeControls() {
+  const originSel = document.getElementById("origin");
+  const radiusSel = document.getElementById("radius");
+  const originLabel = originSel && originSel.closest("label");
+  if (!originSel || !radiusSel || !originLabel) return null;
+  if (!radiusSel.querySelector('option[value="any"]')) {
+    const any = document.createElement("option");
+    any.value = "any";
+    any.textContent = "Any distance";
+    radiusSel.append(any);
+  }
+  const box = document.createElement("div");
+  box.className = "nearme";
+  box.id = "near-me";
+  box.innerHTML = `
+    <div class="nearme-row">
+      <button type="button" class="btn nearme-btn" id="near-me-btn" aria-describedby="near-me-privacy">
+        <span class="nearme-icon" aria-hidden="true"></span><span class="nearme-label">Search from my location</span>
+      </button>
+      <button type="button" class="btn btn-ghost nearme-clear" id="near-me-clear" hidden>Stop using my location</button>
+    </div>
+    <p class="nearme-privacy" id="near-me-privacy">${escapeHtml(PRIVACY_NOTE)}</p>
+    <p class="nearme-status" id="near-me-status" role="status" aria-live="polite"></p>
+  `;
+  // Place it right after the "Within" radius control so it sits with the distance filter.
+  const radiusLabel = radiusSel.closest("label");
+  (radiusLabel || originLabel).after(box);
+  const btn = box.querySelector("#near-me-btn");
+  const clearBtn = box.querySelector("#near-me-clear");
+  const status = box.querySelector("#near-me-status");
+  btn.addEventListener("click", onNearMeClick);
+  clearBtn.addEventListener("click", () => {
+    stopUsingMyLocation();
+    nearMeStatus("Stopped using your location. Shows are back in date order.", "info");
+    render();
+    btn.focus();
+  });
+  return { box, btn, clearBtn, status, label: box.querySelector(".nearme-label"), originSel, radiusSel };
+}
+
+function nearMeStatus(text, tone = "info", { pointToCity = false } = {}) {
+  if (!nearMe) return;
+  nearMe.status.className = "nearme-status" + (tone === "error" ? " nearme-error" : tone === "ok" ? " nearme-ok" : "");
+  nearMe.status.textContent = text;
+  if (pointToCity) {
+    const go = document.createElement("button");
+    go.type = "button";
+    go.className = "nearme-link";
+    go.textContent = "Go to the “Distance from” box";
+    go.addEventListener("click", () => nearMe.originSel.focus());
+    nearMe.status.append(" ", go);
+  }
+}
+
+function setLocating(on) {
+  locating = on;
+  if (!nearMe) return;
+  nearMe.btn.disabled = on;
+  nearMe.btn.setAttribute("aria-busy", on ? "true" : "false");
+  nearMe.box.classList.toggle("is-loading", on);
+  nearMe.label.textContent = on ? "Finding your location…" : myPoint ? "Update my location" : "Search from my location";
+}
+
+function ensureMyLocationOption() {
+  const sel = nearMe.originSel;
+  let o = sel.querySelector(`option[value="${MY_LOCATION}"]`);
+  if (!o) {
+    o = opt(MY_LOCATION, "My location");
+    sel.insertBefore(o, sel.options[1] || null);
+  }
+  return o;
+}
+
+function stopUsingMyLocation() {
+  geoSession.cancel();
+  myPoint = null;
+  if (locating) setLocating(false);
+  if (!nearMe) return;
+  const o = nearMe.originSel.querySelector(`option[value="${MY_LOCATION}"]`);
+  if (nearMe.originSel.value === MY_LOCATION) nearMe.originSel.value = "";
+  if (o) o.remove();
+  nearMe.radiusSel.disabled = !nearMe.originSel.value;
+  nearMe.clearBtn.hidden = true;
+  nearMe.label.textContent = "Search from my location";
+}
+
+async function onNearMeClick() {
+  if (locating) return;
+  setLocating(true);
+  nearMeStatus("Finding your location… Your browser may ask for permission.");
+  const outcome = await geoSession.start({
+    geolocation: typeof navigator !== "undefined" ? navigator.geolocation : undefined,
+    secure: window.isSecureContext !== false
+  });
+  // A Stop, a city choice or a newer request happened while we waited: drop this result.
+  if (outcome.stale) return;
+  if (outcome.point) {
+    myPoint = outcome.point;
+    ensureMyLocationOption();
+    nearMe.originSel.value = MY_LOCATION;
+    nearMe.radiusSel.disabled = false;
+    nearMe.clearBtn.hidden = false;
+    setLocating(false);
+    render();
+    return;
+  }
+  const kind = (outcome.error && outcome.error.kind) || "unavailable";
+  setLocating(false);
+  if (kind === "cancelled") return;
+  if (!myPoint) stopUsingMyLocation();
+  nearMeStatus(GEO_MESSAGES[kind] || GEO_MESSAGES.unavailable, "error", { pointToCity: true });
+  if (nearMe) nearMe.box.dataset.geoError = kind;
+}
 
 function opt(value, label) {
   const o = document.createElement("option");
@@ -53,7 +193,10 @@ function fillCitySelects(shows) {
   for (const c of citiesInData) citySel.append(opt(c, c));
   for (const c of cityNames()) originSel.append(opt(c, c));
   if (savedCity) citySel.value = savedCity;
-  if (savedOrigin) originSel.value = savedOrigin;
+  if (savedOrigin === MY_LOCATION && myPoint) {
+    ensureMyLocationOption();
+    originSel.value = MY_LOCATION;
+  } else if (savedOrigin) originSel.value = savedOrigin;
 }
 
 function selectedFilters() {
@@ -65,8 +208,11 @@ function selectedFilters() {
     dateTo: document.getElementById("date-to").value,
     city: document.getElementById("city").value,
     classicTrucksWelcome: classic || undefined,
-    originCity: origin,
-    radiusMiles: origin ? Number(radius.value) : null
+    originCity: origin === MY_LOCATION ? "" : origin,
+    // "Any distance" (added in v1.2.4) with a city keeps every mapped show and still shows miles.
+    radiusMiles: origin && origin !== MY_LOCATION ? (radius.value === "any" ? 100000 : Number(radius.value)) : null,
+    myLocation: origin === MY_LOCATION && myPoint ? myPoint : null,
+    myRadius: radius.value === "any" ? null : Number(radius.value)
   };
 }
 
@@ -87,7 +233,7 @@ function card(show) {
         ${show.status === "cancelled" ? '<span class="tag tag-cancelled">Cancelled</span>' : ""}
         ${show.classic_trucks_welcome ? '<span class="tag tag-classic">Classic trucks welcome</span>' : ""}
         ${show.is_test ? '<span class="tag tag-test">TEST</span>' : ""}
-        ${show._distance_miles != null ? `<span class="tag">${show._distance_miles} mi</span>` : ""}
+        ${show._distance_miles != null ? `<span class="tag tag-distance">${escapeHtml(distanceLabel(show._distance_miles))}</span>` : ""}
       </div>
     </div>
     <h2>${escapeHtml(show.title)}</h2>
@@ -150,7 +296,12 @@ function renderDetail(show) {
 
 function render() {
   if (loadState !== "ok") return;
-  const result = filterShows(catalog.shows || [], selectedFilters(), today);
+  const filters = selectedFilters();
+  let result = filterShows(catalog.shows || [], filters, today);
+  if (filters.myLocation) {
+    const near = nearestShows(result.shows, filters.myLocation, filters.myRadius);
+    result = { ...near, problems: [...result.problems, ...near.problems] };
+  }
   const params = new URLSearchParams(location.search);
   const wanted = params.get("show");
   const allForDetail = catalog.shows || [];
@@ -168,13 +319,24 @@ function render() {
     emptyEl.hidden = false;
     emptyEl.textContent = "No upcoming shows are listed yet.";
   } else {
-    emptyEl.textContent = "No upcoming shows match these filters.";
+    emptyEl.textContent = filters.myLocation && filters.myRadius != null
+      ? `No upcoming shows within ${filters.myRadius} miles of your location. Try a larger distance in “Within”, or “Any distance”.`
+      : "No upcoming shows match these filters.";
     emptyEl.hidden = result.count !== 0;
   }
   const cancelled = result.shows.filter((s) => s.status === "cancelled").length;
   statusEl.innerHTML = `<strong>${result.count}</strong> upcoming show${result.count === 1 ? "" : "s"}${
     cancelled ? `, including ${cancelled} cancelled` : ""
   }${result.excludedNoCoords ? `. ${result.excludedNoCoords} listing${result.excludedNoCoords === 1 ? " was" : "s were"} left out of the distance filter because they have no mapped city.` : "."}`;
+  if (filters.myLocation && nearMe) {
+    nearMeStatus(
+      `Showing ${result.count} show${result.count === 1 ? "" : "s"} nearest you first${
+        filters.myRadius != null ? `, within ${filters.myRadius} miles` : ""
+      }. Distances are approximate, measured on your device.`,
+      "ok"
+    );
+    delete nearMe.box.dataset.geoError;
+  }
   if (result.problems.length) {
     problemsEl.hidden = false;
     problemsEl.textContent = result.problems.join(" ");
@@ -207,7 +369,15 @@ function escapeAttr(value) {
 }
 
 document.getElementById("origin").addEventListener("change", () => {
-  document.getElementById("radius").disabled = !document.getElementById("origin").value;
+  const value = document.getElementById("origin").value;
+  document.getElementById("radius").disabled = !value;
+  // Picking a city (or no distance filter) drops the in-memory location.
+  if (value !== MY_LOCATION && (myPoint || locating)) {
+    stopUsingMyLocation();
+    document.getElementById("origin").value = value;
+    document.getElementById("radius").disabled = !value;
+    nearMeStatus("Stopped using your location.", "info");
+  }
 });
 form.addEventListener("change", render);
 form.addEventListener("submit", (e) => {

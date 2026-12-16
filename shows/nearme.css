@@ -1,0 +1,22 @@
+/* v1.2.4 Search from my location. Loaded by app.js (link[data-nearme-css]). */
+.nearme [hidden] { display: none !important; }
+.nearme { grid-column: 1 / -1; display: grid; gap: 6px; }
+.nearme-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.nearme-btn, .nearme-clear { font-family: inherit; }
+.nearme-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.nearme-btn[disabled] { opacity: .75; cursor: progress; }
+.nearme-clear { min-height: 44px; }
+.nearme-icon { width: 14px; height: 14px; border: 2px solid currentColor; border-radius: 50%; position: relative; flex: none; }
+.nearme-icon::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: currentColor; }
+.nearme.is-loading .nearme-icon { border-top-color: transparent; animation: nearme-spin .9s linear infinite; }
+.nearme.is-loading .nearme-icon::after { display: none; }
+@keyframes nearme-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .nearme.is-loading .nearme-icon { animation: none; } }
+.nearme-privacy { margin: 0; font-size: 13px; color: var(--muted, #a8a8a8); }
+.nearme-status { margin: 0; font-size: 14px; min-height: 1em; }
+.nearme-status:empty { display: none; }
+.nearme-error { color: var(--danger, #ff7a7a); }
+.nearme-ok { color: var(--muted, #a8a8a8); }
+.nearme-link { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; font: inherit; cursor: pointer; }
+.tag-distance { white-space: nowrap; }
+@media (max-width: 640px) { .nearme-btn, .nearme-clear { width: 100%; justify-content: center; } }

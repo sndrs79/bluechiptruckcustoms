@@ -96,3 +96,19 @@ footer.wrap > .social-links {
     padding-top: 64px;
   }
 }
+
+/* Footer credit: "Site by Crest Web Care". Same muted footer text, small. */
+footer p.footer-credit {
+  margin: 12px 0 0;
+  color: var(--muted, #b7b1a8);
+  font-size: 13px;
+}
+
+footer p.footer-credit a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+footer p.footer-credit a:hover {
+  color: var(--ink, #f4f1ea);
+}
