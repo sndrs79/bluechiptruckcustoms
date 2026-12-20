@@ -24,6 +24,80 @@ pintrk('load','2614106299351');
 pintrk('page');
 </script>
 <noscript><img height="1" width="1" style="display:none;" alt="" src="https://ct.pinterest.com/v3/?event=init&tid=2614106299351&noscript=1"></noscript>
+<style>
+.drops-signup {
+  margin-top: 56px;
+  padding: 28px;
+  max-width: 680px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #161616;
+}
+.drops-signup h2 {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 28px);
+  font-weight: 620;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.drops-sub {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.drops-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+.drops-form input[type="email"] {
+  flex: 1 1 240px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+.drops-form input[type="email"]::placeholder {
+  color: var(--muted);
+}
+.drops-form input[type="email"]:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+  border-color: var(--orange);
+}
+.drops-form button.btn {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.drops-form button.btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+.drops-status {
+  margin: 14px 0 0;
+  font-size: 15px;
+  color: var(--muted);
+  min-height: 1.4em;
+}
+.drops-status.ok { color: var(--blue); }
+.drops-status.err { color: var(--orange); }
+@media (max-width: 520px) {
+  .drops-signup { padding: 22px 18px; }
+  .drops-form button.btn { width: 100%; }
+}
+@media print {
+  .drops-signup { display: none !important; }
+}
+</style>
 </head>
 <body>
 <a class="skip" href="#content">Skip to the coloring pages</a>
@@ -56,7 +130,7 @@ pintrk('page');
       <p>Here are a few free coloring pages of my trucks. Print them on regular 8.5x11 paper and have fun.</p>
       <p>If you want a shirt of the trucks, look in the <a href="/#shop">Shop</a>.</p>
       <p>I also made a 2027 wall calendar of Ophelia. It is $24.99 in the <a href="/#calendar">Shop</a>.</p>
-      <p>I also made a coloring book of both trucks, <a href="https://www.amazon.com/dp/B0HVQP6HKT" target="_blank" rel="noopener">Ophelia &amp; The '58<span class="sr"> Opens in a new tab.</span></a>. It is $9.99 in paperback on Amazon.</p>
+      <p>I also made a coloring book of both trucks, <a href="https://www.amazon.com/dp/B0HVQP6HKT" target="_blank" rel="noopener">Ophelia & The '58<span class="sr"> Opens in a new tab.</span></a>. It is $9.99 in paperback on Amazon.</p>
     </div>
 
     <ul class="coloring-grid">
@@ -85,6 +159,57 @@ pintrk('page');
         <a class="btn" href="/coloring/both/">Download the PDF</a>
       </li>
     </ul>
+
+    <section class="drops-signup" id="drops-signup" aria-labelledby="drops-signup-heading">
+      <p class="eyebrow">Email Updates</p>
+      <h2 id="drops-signup-heading">Get notified when Vol. 2, new coloring packs, or apps drop</h2>
+      <p class="drops-sub">We&rsquo;ll send a quick confirmation email first (double opt-in) so we know it&rsquo;s really you. One-click unsubscribe anytime.</p>
+      <form class="drops-form" id="kit-coloring-form" action="https://app.kit.com/forms/10358905/subscriptions" method="post" data-sv-form="10358905" data-uid="e9f2ec53e6" data-format="inline" data-version="5">
+        <input type="email" name="email_address" required placeholder="you@example.com" autocomplete="email" aria-label="Email address">
+        <button class="btn" type="submit">Notify Me</button>
+      </form>
+      <p class="drops-status" id="kit-coloring-status" role="status" aria-live="polite"></p>
+    </section>
+    <script>
+    (function () {
+      var form = document.getElementById("kit-coloring-form");
+      var status = document.getElementById("kit-coloring-status");
+      if (!form || !status || !window.fetch) return;
+      form.addEventListener("submit", function (e) {
+        var input = form.querySelector('input[name="email_address"]');
+        var btn = form.querySelector('button[type="submit"]');
+        if (!input || !input.checkValidity()) return;
+        e.preventDefault();
+        if (btn) btn.disabled = true;
+        status.className = "drops-status";
+        status.textContent = "Signing you up…";
+        fetch(form.action, {
+          method: "POST",
+          headers: { "Accept": "application/json" },
+          body: new FormData(form)
+        }).then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (data) {
+            return { ok: res.ok, data: data };
+          });
+        }).then(function (r) {
+          if (r.ok && r.data && r.data.status === "success") {
+            status.className = "drops-status ok";
+            status.textContent = "Almost there — check your inbox to confirm your subscription. You can unsubscribe anytime.";
+            form.reset();
+          } else if (r.data && r.data.status === "quarantined" && r.data.url) {
+            window.location.href = r.data.url;
+          } else {
+            status.className = "drops-status err";
+            status.textContent = "Could not complete signup right now. Please try again.";
+          }
+        }).catch(function () {
+          form.submit();
+        }).finally(function () {
+          if (btn) btn.disabled = false;
+        });
+      });
+    })();
+    </script>
   </div>
 </main>
 
